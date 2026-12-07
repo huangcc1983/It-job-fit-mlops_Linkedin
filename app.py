@@ -2647,8 +2647,8 @@ with tab4:
 
     st.divider()
     st.caption(
-    "📌 **資料來源與參考依據：** 原始招募資料取自 Kaggle 公開資料集 *LinkedIn Job Postings (2023–2024)*（134.8 萬筆歷史快照收斂至 72,700 筆 IT 建模母體）；"
-    "6 大職務家族分類參照美國標準職業分類（SOC）、美國勞工統計局（BLS）與 O*NET 職能體系；"
-    "系統依循 KDD × MLOps 架構，基於 Scikit-Learn、Streamlit 與 Google Gemini API 建置。"
-    "（註：本系統僅供學術專題展示，薪資統計限於美國有效年薪子集 n = 7,635，預測與 AI 建議僅供職涯規劃參考。）"
-)
+        "📌 **資料來源與參考依據：** 原始招募資料取自 Kaggle 公開資料集 *LinkedIn Job Postings (2023–2024)*（134.8 萬筆歷史快照收斂至 72,700 筆 IT 建模母體）；"
+        "6 大職務家族分類參照美國標準職業分類（SOC）、美國勞工統計局（BLS）與 O*NET 職能體系；"
+        "系統依循 KDD × MLOps 架構，基於 Scikit-Learn、Streamlit 與 Google Gemini API 建置。"
+        "（註：本系統僅供學術專題展示，薪資統計限於美國有效年薪子集 n = 7,635，預測與 AI 建議僅供職涯規劃參考。）"
+    )
