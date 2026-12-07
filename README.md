@@ -1,16 +1,19 @@
 # IT 職務家族適配度預測與 AI 職涯建議系統（KDD × MLOps）
 
-結合 KDD 資料工程與 MLOps 雙模式容錯架構之職務適配預測系統（LinearSVC + Calibrated, Macro F1 = 0.7741, n = 72,700）。
+🔗 **線上互動展示系統（免登入、免金鑰即可體驗）：** https://it-job-fit-mlops-linkedin.streamlit.app  
+📦 **GitHub 專案倉庫：** https://github.com/huangcc1983/It-job-fit-mlops_Linkedin
 
-## 本機啟動
+本專案結合 **KDD（資料庫知識發現）** 與 **MLOps（機器學習營運）** 雙軌架構，從 134.8 萬筆 LinkedIn 公開招募資料收斂出 72,700 筆 IT 建模母體，訓練輕量化多類別分類器（`LinearSVC + CalibratedClassifierCV`），並整合 **Google Gemini API 雙模式容錯引擎**與 **Streamlit 互動式儀表板**，提供 6 大 IT 職務家族適配度預測、特徵權重可解釋性解析與美國有效年薪子集洞察。
+
+## 核心架構與技術亮點
+
+- **嚴謹防洩漏資料工程（Step 1–4）：** 透過五階段漏斗淨化收斂至 6 大 IT 職務家族（72,700 筆），於特徵篩選前即採 80/20 分層切分隔離封存測試集（訓練集 58,160 筆／封存測試集 14,540 筆）。
+- **高維稀疏特徵與機率校準模型（Step 5–8）：** 整合 44 項客觀證照／管理框架與 1,551 項 TF-IDF 實務技能（`min_df=100`，共 1,595 維 G3-A 特徵），於封存測試集取得 **Macro F1 = 0.7741、Accuracy = 0.7801**。
+- **MLOps 輕量化封裝與雲端部署（Step 9–10）：** 徹底解耦超過 6 GB 原始大檔，將美國有效年薪子集（n = 7,635）由 94.70 MB 無損壓縮至 **1.96 MB**（`step8_us_salary_subset.csv.gz`），全專案僅 **2.56 MiB** 即可於免費雲端容器毫秒級冷啟動。
+- **漸進式雙模式容錯架構：** 公開網頁預設採「無金鑰離線結構化模板」首屏（0.1 秒內完成推論與解析），確保無金鑰、限流或斷網時零中斷；於側邊欄輸入 Gemini API Key 後可即時升級雲端深度職涯建議，內建單次 20 秒／總預算 45 秒 SLA 控管與 5 模型自動備援路由。
+
+## 本機啟動方式
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
-```
-## 資料來源、分類依據與免責聲明
-
-- **原始資料集來源：** 本專案採用 Kaggle 公開資料集 *LinkedIn Job Postings (2023–2024)* 之歷史招募快照（原始總量 1,348,454 筆，經五階段漏斗淨化收斂為 72,700 筆 IT 建模母體）。所有職缺內容、企業名稱與原始連結之權益均歸原刊登單位所有。
-- **職務家族分類依據：** 6 大 IT 職務家族之職能定義與群聚劃分，係參照美國標準職業分類系統（**SOC**, Standard Occupational Classification）、美國勞工統計局（**BLS**, Bureau of Labor Statistics）及 **O*NET** 職業資訊網路。
-- **方法論與技術致謝：** 系統架構依循 **KDD（資料庫知識發現）** 與 **MLOps（機器學習營運）** 雙軌規範設計，並採用 **Scikit-Learn**、**Streamlit** 與 **Google Gemini API** 建置。
-- **推論邊界與免責聲明：** 本系統僅供學術研究與專題展示使用；延伸薪資分析僅限於美國有效年薪子集（$n = 7,635$），模型預測機率與 AI 職涯建議僅供個人職涯規劃參考，不構成任何招募錄取或薪資保證。
