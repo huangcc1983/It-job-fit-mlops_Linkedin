@@ -1418,15 +1418,14 @@ def load_us_salary_raw_for_boxplot(enriched_path: str, split_path: str) -> pd.Da
         "cert_group": has_cert.map({True: "含證照/框架", False: "不含證照/框架"}),
     })
 
-def _split_chapter3_before_after_table3(body: str) -> tuple[str, str]:
-    """將第 3 章拆分為『表 3 以前』與『表 3 之後』，以利將 14 欄範例排在表 3 之前（肆、伍、陸順序）。"""
-    marker = "### 4. 表 3："
-    idx = body.find(marker)
-    if idx == -1:
+def _split_chapter3_before_after_table2(body: str) -> tuple[str, str]:
+    """將第 3 章拆分為『表 2 以前』與『表 2 之後』，使 14 欄範例排在參、表 2 排在肆。"""
+    m = re.search(r"^###\s*3\.\s*表\s*2", body, flags=re.MULTILINE)
+    if not m:
         return body, ""
-    before_t3 = body[:idx].strip()
-    from_t3 = body[idx:].strip()
-    return before_t3, from_t3
+    before_t2 = body[: m.start()].strip()
+    from_t2 = body[m.start() :].strip()
+    return before_t2, from_t2
 
 
 def load_story_steps(script_path: str) -> list[dict]:
@@ -1853,20 +1852,22 @@ with tab1:
                 st.write("")
 
             if cur_idx == 2:
-                before_t3, from_t3 = _split_chapter3_before_after_table3(current_step["body"])
-                _render_story_body_with_cards(before_t3)
+                before_t2, from_t2 = _split_chapter3_before_after_table2(current_step["body"])
+                _render_story_body_with_cards(before_t2)
 
                 st.markdown(
-                    '<div class="story-section-card accent-blue"><div class="story-sub-heading">肆、單筆職缺跨三張關聯表完整結構拼湊範例（主表 14 欄 ＋ 技能表 ＋ 摘要表）</div></div>',
+                    '<div class="story-section-card accent-blue"><div class="story-sub-heading">參、單筆職缺跨三張關聯表完整結構拼湊範例（主表 14 欄 ＋ 技能表 ＋ 摘要表）</div></div>',
                     unsafe_allow_html=True,
                 )
                 sample_bundle = load_real_joined_sample_14cols()
                 st.caption(f"資料來源：{sample_bundle['source']} ｜ 關聯主鍵：{sample_bundle['job_link']}")
                 _render_sample_14cols_table(sample_bundle["rows"])
 
-                if from_t3:
-                    from_t3_relabelled = re.sub(r"^###\s*4\.\s*", "### 伍、", from_t3, count=1)
-                    _render_story_body_with_cards(from_t3_relabelled)
+                if from_t2:
+                    from_t2_relabelled = re.sub(r"^###\s*3\.\s*", "### 肆、", from_t2, count=1, flags=re.MULTILINE)
+                    from_t2_relabelled = re.sub(r"^###\s*4\.\s*", "### 伍、", from_t2_relabelled, count=1, flags=re.MULTILINE)
+                    from_t2_relabelled = re.sub(r"^###\s*5\.\s*", "### 陸、", from_t2_relabelled, count=1, flags=re.MULTILINE)
+                    _render_story_body_with_cards(from_t2_relabelled)
             elif cur_idx == 3:
                 st.markdown(
                     '<div class="story-section-card accent-amber"><div class="story-sub-heading">壹、五階段漏斗式資料淨化（1,348,454 筆 → 72,700 筆｜節點與轉換說明）</div></div>',
