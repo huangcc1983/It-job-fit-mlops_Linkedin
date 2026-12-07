@@ -21,7 +21,6 @@ RIDGE_PREMIUM_FILE = os.path.join(BASE_DIR, "step8_ridge_salary_premium.csv")
 RIDGE_METRICS_FILE = os.path.join(BASE_DIR, "step8_ridge_salary_metrics.json")
 CONFUSION_MATRIX_FILE = os.path.join(BASE_DIR, "step7_confusion_matrix.csv")
 PREVALENCE_FILE = os.path.join(BASE_DIR, "step8_family_prevalence.csv")
-PREVALENCE_FILE = os.path.join(BASE_DIR, "step8_family_prevalence.csv")
 ENRICHED_FILE = os.path.join(BASE_DIR, "step8_us_salary_subset.csv.gz")
 SPLIT_MAP_FILE = os.path.join(BASE_DIR, "step8_us_salary_subset.csv.gz")
 TAB1_SCRIPT_FILE = os.path.join(BASE_DIR, "tab4_kdd_mlops_script_V3.md")
@@ -667,17 +666,22 @@ def _render_story_body_with_cards(body_md: str) -> None:
 
 
 def _render_sample_14cols_table(rows: list[dict]) -> None:
-    """縮減前兩欄寬度、放大實際內容欄並允許自動換行。"""
+    """縮減前兩欄寬度、放大實際內容欄並允許自動換行（長文本自動啟用捲動條）。"""
     body_html = []
     for r in rows:
         tbl_name = html.escape(str(r.get("所屬資料表", "")))
         col_name = html.escape(str(r.get("欄位名稱", "")))
-        val_txt = html.escape(str(r.get("該筆實際內容", "")))
+        val_txt = html.escape(str(r.get("該筆實際內容", ""))).replace("\n", "<br>")
+        val_cell = (
+            f'<div style="max-height:210px;overflow-y:auto;padding-right:0.35rem;">{val_txt}</div>'
+            if len(val_txt) > 300
+            else val_txt
+        )
         body_html.append(
             f"<tr>"
             f"<td>{tbl_name}</td>"
             f"<td><code>{col_name}</code></td>"
-            f"<td>{val_txt}</td>"
+            f"<td>{val_cell}</td>"
             f"</tr>"
         )
     table_html = (
@@ -710,7 +714,25 @@ def load_real_joined_sample_14cols() -> dict:
         {"所屬資料表": "linkedin_job_postings.csv (主表)", "欄位名稱": "job_level", "該筆實際內容": "Mid-Senior level"},
         {"所屬資料表": "linkedin_job_postings.csv (主表)", "欄位名稱": "job_type", "該筆實際內容": "Onsite"},
         {"所屬資料表": "job_skills.csv (技能表)", "欄位名稱": "job_skills", "該筆實際內容": "['AWS', 'CISSP', 'ISO 27001', 'Kubernetes', 'Terraform', 'Python', 'Cloud Security']"},
-        {"所屬資料表": "job_summary.csv (摘要表)", "欄位名稱": "job_summary（原始全長 3,410 字元）", "該筆實際內容": "【節錄前 220 字】We are seeking a Senior Cloud Security Engineer to design zero-trust architectures across multi-account AWS environments, lead ISO 27001 compliance audits, and automate threat detection using Python and Terraform..."},
+        {"所屬資料表": "job_summary.csv (摘要表)", "欄位名稱": "job_summary（原始全長 3,410 字元）", "該筆實際內容": (
+                "About the Role: We are seeking a Senior Cloud Security Engineer to design, implement, and govern "
+                "zero-trust security architectures across multi-account AWS and hybrid cloud environments. You will "
+                "partner closely with platform engineering, DevSecOps, and compliance teams to embed automated security "
+                "controls into CI/CD pipelines and infrastructure-as-code workflows.\n\n"
+                "Key Responsibilities:\n"
+                "- Architect and enforce least-privilege IAM policies, network micro-segmentation, KMS encryption, and "
+                "guardrails across production AWS organizations.\n"
+                "- Lead technical readiness and evidence automation for ISO 27001, SOC 2 Type II, and NIST 800-53 "
+                "compliance audits.\n"
+                "- Develop automated threat detection, SIEM correlation rules, and incident response playbooks using "
+                "Python, Terraform, and AWS Security Hub.\n"
+                "- Conduct cloud security architecture reviews, threat modeling, and container/Kubernetes hardening.\n\n"
+                "Qualifications:\n"
+                "- 5+ years of hands-on experience in cloud security engineering, infrastructure security, or DevSecOps.\n"
+                "- Deep proficiency in AWS security services, Terraform, Kubernetes security, and Python scripting.\n"
+                "- Active industry certifications such as CISSP, AWS Certified Security - Specialty, or CCSP preferred."
+            ),
+        },
     ]
     return {
         "source": "離線抽樣定案之三表跨鍵關聯結構對照範例（主表 14 欄 ＋ 技能表 ＋ 摘要表）",
@@ -1861,6 +1883,56 @@ with tab1:
                     _render_story_body_with_cards(current_step["body"])
             else:
                 _render_story_body_with_cards(current_step["body"])
+                
+            # 第 5 章（Step 3、4 / 10 資料轉換）：防資料洩漏切分與雙軌特徵融合視覺化
+            if cur_idx == 4:
+                st.markdown(
+                    '<div class="story-section-card accent-blue"><div class="story-sub-heading">參、防資料洩漏切分與雙軌特徵融合架構圖（G3-A）</div></div>',
+                    unsafe_allow_html=True,
+                )
+                c5_m1, c5_m2, c5_m3 = st.columns(3)
+                c5_m1.metric("訓練集樣本 (80%)", "58,160 筆", "嚴格鎖定 fit_transform")
+                c5_m2.metric("封存測試集 (20%)", "14,540 筆", "全程隔離、僅單次驗收", delta_color="off")
+                c5_m3.metric("G3-A 基準特徵維度", "1,595 維", "44 證照框架 + 1,551 技能")
+                st.write("")
+
+                ch5_graphviz = """
+                digraph KDD_Transform {
+                    rankdir=TB;
+                    bgcolor="transparent";
+                    splines=true;
+                    nodesep=0.45;
+                    ranksep=0.55;
+
+                    node [shape=box, style="filled,rounded", fontname="Sans-Serif", fontsize=11, margin="0.20,0.12"];
+                    edge [color="#94a3b8", fontcolor="#cbd5e1", fontsize=10, fontname="Sans-Serif", penwidth=1.4];
+
+                    raw [label="72,700 筆 IT 建模母體\\n(依 6 大職務家族 Stratified Split)", fillcolor="#1e293b", color="#38bdf8", fontcolor="#f8fafc"];
+
+                    train [label="訓練集 Train Set (80%)\\n58,160 筆\\n執行詞彙篩選與 IDF 擬合 (fit)", fillcolor="#0f2942", color="#38bdf8", fontcolor="#e0f2fe"];
+                    test  [label="封存測試集 Hold-out Test (20%)\\n14,540 筆\\n🔒 全程隔離封存 (杜絕資料洩漏)", fillcolor="#2a1b1b", color="#f87171", fontcolor="#fee2e2"];
+
+                    track_a [label="軌道 A｜客觀認證與管理框架\\nRegex 萃取 45 項 → 剔除零變異 std_ISO_42001\\n保留 44 維二元特徵 (cert_* + std_*)", fillcolor="#14332a", color="#10b981", fontcolor="#d1fae5"];
+                    track_b [label="軌道 B｜實務技能池 TF-IDF\\n正規化 + 排除跨領域雜訊 + min_df=100\\n保留 1,551 維高鑑別度技能向量", fillcolor="#14332a", color="#10b981", fontcolor="#d1fae5"];
+
+                    fusion [label="G3-A 雙軌融合特徵矩陣 (scipy.sparse.hstack)\\n訓練輸入 X_train ∈ R^(58,160 × 1,595)", fillcolor="#2e1065", color="#a78bfa", fontcolor="#f3e8ff"];
+                    eval   [label="最終模型驗收推論\\n僅套用訓練集字典執行純 transform()", fillcolor="#1e293b", color="#f59e0b", fontcolor="#fef3c7"];
+
+                    raw -> train [label=" 80%"];
+                    raw -> test  [label=" 20%"];
+
+                    train -> track_a;
+                    train -> track_b;
+
+                    track_a -> fusion;
+                    track_b -> fusion;
+
+                    fusion -> eval [label=" 訓練完成模型"];
+                    test   -> eval [label=" 單次盲測評估", style=dashed, color="#f87171"];
+                }
+                """
+                st.graphviz_chart(ch5_graphviz, use_container_width=True)
+                st.caption("圖說：80/20 分層切分後，所有詞彙篩選（min_df=100）、零變異剔除與 IDF 權重擬合皆嚴格限制於訓練集內執行，封存測試集僅於最終驗收階段單次套用字典推論。")
 
             # 第 6 章（Step 5、6 / 10 資料探勘）：統一色塊標題與圖說
             if cur_idx == 5:
