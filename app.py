@@ -26,6 +26,7 @@ SPLIT_MAP_FILE = os.path.join(BASE_DIR, "step8_us_salary_subset.csv.gz")
 TAB1_SCRIPT_FILE = os.path.join(BASE_DIR, "tab4_kdd_mlops_script_V3.md")
 ML_MAP_RAW_FILE = os.path.join(BASE_DIR, "step6_ml_algorithm_map_raw.png")
 ML_MAP_ANNOTATED_FILE = os.path.join(BASE_DIR, "step6_ml_algorithm_map_annotated.png")
+KAGGLE_SOURCE_IMG = os.path.join(BASE_DIR, "kaggle_dataset_source.png")
 
 GEMINI_MODEL_OPTIONS = list(AVAILABLE_MODELS)
 
@@ -1868,6 +1869,34 @@ with tab1:
                     from_t2_relabelled = re.sub(r"^###\s*4\.\s*", "### 伍、", from_t2_relabelled, count=1, flags=re.MULTILINE)
                     from_t2_relabelled = re.sub(r"^###\s*5\.\s*", "### 陸、", from_t2_relabelled, count=1, flags=re.MULTILINE)
                     _render_story_body_with_cards(from_t2_relabelled)
+            elif cur_idx == 1:
+                st.markdown(
+                    '<div class="story-section-card accent-blue"><div class="story-sub-heading">壹、原始公開資料集來源頁面（Kaggle Dataset Data Card）</div></div>',
+                    unsafe_allow_html=True,
+                )
+                img_l, img_c, img_r = st.columns([0.1, 0.8, 0.1])
+                with img_c:
+                    if os.path.exists(KAGGLE_SOURCE_IMG):
+                        st.image(KAGGLE_SOURCE_IMG, width="stretch")
+                        st.caption("圖說：原始招募資料取自 Kaggle 公開資料集《1.3M Linkedin Jobs & Skills (2024)》（作者：asaniczka，資料可用性評分 Usability 10.00，採 ODC Attribution License 開放授權）。")
+                    else:
+                        st.info("尚未偵測到 `kaggle_dataset_source.png`（或 `.jpg`），請確認圖片已放置於與 `app.py` 相同的資料夾。")
+
+                _ch2_shifted = re.sub(
+                    r"^###\s*1[\.、]\s*",
+                    "### 貳、",
+                    current_step["body"],
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+                _ch2_shifted = re.sub(
+                    r"^###\s*2[\.、]\s*",
+                    "### 參、",
+                    _ch2_shifted,
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+                _render_story_body_with_cards(_ch2_shifted)
             elif cur_idx == 3:
                 st.markdown(
                     '<div class="story-section-card accent-amber"><div class="story-sub-heading">壹、五階段漏斗式資料淨化（1,348,454 筆 → 72,700 筆｜節點與轉換說明）</div></div>',
@@ -1934,7 +1963,7 @@ with tab1:
                 """
                 st.graphviz_chart(ch5_graphviz, use_container_width=True)
                 st.caption("圖說：80/20 分層切分後，所有詞彙篩選（min_df=100）、零變異剔除與 IDF 權重擬合皆嚴格限制於訓練集內執行，封存測試集僅於最終驗收階段單次套用字典推論。")
-
+            
             # 第 6 章（Step 5、6 / 10 資料探勘）：統一色塊標題與圖說
             if cur_idx == 5:
                 st.markdown(
