@@ -27,6 +27,7 @@ TAB1_SCRIPT_FILE = os.path.join(BASE_DIR, "tab4_kdd_mlops_script_V3.md")
 ML_MAP_RAW_FILE = os.path.join(BASE_DIR, "step6_ml_algorithm_map_raw.png")
 ML_MAP_ANNOTATED_FILE = os.path.join(BASE_DIR, "step6_ml_algorithm_map_annotated.png")
 KAGGLE_SOURCE_IMG = os.path.join(BASE_DIR, "kaggle_dataset_source.png")
+GANTT_IMG = os.path.join(BASE_DIR, "step2_project_gantt.png")
 
 GEMINI_MODEL_OPTIONS = list(AVAILABLE_MODELS)
 
@@ -547,19 +548,26 @@ st.markdown(
         display: none !important;
     }
     div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) {
-        display: block;
+        display: table;
         width: 100%;
-        overflow-x: auto;
+        table-layout: auto;
         border-collapse: collapse;
     }
-    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) th,
-    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) td {
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) th {
         white-space: nowrap;
         padding: 8px 12px;
     }
-    div[data-testid="stMarkdownContainer"] td:last-child {
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) td {
         white-space: normal;
-        min-width: 240px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+        padding: 8px 12px;
+        line-height: 1.55;
+    }
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) td:first-child,
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) td:last-child {
+        white-space: nowrap;
     }
     .dual-sync-table {
         width: 100%;
@@ -1699,6 +1707,11 @@ CHAPTER_GLOSSARY = {
         ("Log Loss（對數損失）", "衡量預測機率分布與真實標籤之間誤差的指標，數值越低代表模型輸出的機率校準越精準。"),
         ("信心門檻敏感度（Threshold Sensitivity, α = 0.40 ± 0.05）", "檢視不同最高預測機率門檻（0.35 / 0.40 / 0.45）下，系統覆蓋率與通過門檻準確率之間的取捨關係。"),
     ],
+    8: [
+        ("假設驗證（Hypothesis Testing / Empirical Validation）", "透過控制變因的特徵消融實驗、獨立封存測試集指標與控制變數迴歸，客觀檢驗專題初始設定之技術與商業假設是否成立。"),
+        ("研究邊界（Scope & Boundary）", "明確界定資料來源（英語系招募快照、美國有效年薪子集 n = 7,635）與模型適用範圍，避免將特定市場結論過度外推。"),
+        ("Streamlit Community Cloud", "輕量化 Python 互動式資料應用雲端託管平台，支援與 GitHub 倉庫連動自動部署。"),
+    ],
     7: [
         ("解耦（Decoupling）", "將耗時的離線訓練流程與輕量化的線上推論服務徹底分離，線上端僅載入封裝工件即可秒級推論。"),
         ("輕量化（Lightweight Deployment）", "捨棄龐大原始資料與高算力深度學習模型，改採小型靜態工件與無 GPU 架構，降低記憶體佔用並加速冷啟動。"),
@@ -1905,6 +1918,37 @@ with tab1:
                     current_step["body"], [("1", "貳、"), ("2", "參、")]
                 )
                 _render_story_body_with_cards(_ch2_shifted)
+
+                st.markdown(
+                    '<div class="story-section-card accent-teal"><div class="story-sub-heading">肆、專題開發時程甘特圖（2026/10/26 ～ 2026/12/11｜KDD × MLOps 全流程）</div></div>',
+                    unsafe_allow_html=True,
+                )
+                if os.path.exists(GANTT_IMG):
+                    g_l, g_c, g_r = st.columns([0.08, 0.84, 0.08])
+                    with g_c:
+                        st.image(GANTT_IMG, width="stretch")
+                        st.caption("圖說：專題開發時程規劃（2026/10/26–12/11）：先調研國內外招募平台（LinkedIn / 104 / 1111）並聚焦 IT 領域，完成大檔分塊淨化後收斂定義 6 大職務家族與雙軌特徵，接續推進模型驗證、雙模式 LLM 系統整合與雲端部署。")
+                else:
+                    df_gantt = pd.DataFrame([
+                        dict(Task="1. 國內外平台盤點與聚焦 IT", Start="2026-10-26", Finish="2026-11-02", Phase="資料探索與定位"),
+                        dict(Task="2. 大檔分塊處理與漏斗淨化", Start="2026-11-02", Finish="2026-11-09", Phase="資料工程"),
+                        dict(Task="3. 6大職務家族定義與雙軌特徵", Start="2026-11-09", Finish="2026-11-16", Phase="特徵工程"),
+                        dict(Task="4. 分類與薪資迴歸建模驗證", Start="2026-11-16", Finish="2026-11-25", Phase="模型探勘與評估"),
+                        dict(Task="5. 工件解耦與前端介面開發", Start="2026-11-25", Finish="2026-12-03", Phase="系統實作"),
+                        dict(Task="6. 雙模式 LLM 整合與雲端部署", Start="2026-12-03", Finish="2026-12-09", Phase="MLOps 部署"),
+                        dict(Task="7. 結論收斂、簡報與 Demo", Start="2026-12-09", Finish="2026-12-12", Phase="結案展示"),
+                    ])
+                    fig_gantt = px.timeline(df_gantt, x_start="Start", x_end="Finish", y="Task", color="Phase")
+                    fig_gantt.update_yaxes(autorange="reversed", title="")
+                    fig_gantt.update_layout(
+                        template="plotly_dark",
+                        paper_bgcolor="rgba(0,0,0,0)",
+                        plot_bgcolor="rgba(0,0,0,0)",
+                        height=340,
+                        margin=dict(l=10, r=10, t=20, b=10),
+                        xaxis=dict(title="開發時程 (2026)"),
+                    )
+                    st.plotly_chart(fig_gantt, width="stretch")
             elif cur_idx == 3:
                 st.markdown(
                     '<div class="story-section-card accent-amber"><div class="story-sub-heading">壹、五階段漏斗式資料淨化（1,348,454 筆 → 72,700 筆｜節點與轉換說明）</div></div>',
