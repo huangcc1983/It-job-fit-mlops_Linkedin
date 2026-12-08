@@ -303,7 +303,7 @@ def generate_career_advice(
     top_features_by_family: Dict[str, List[Dict]],
     salary_summary: Optional[Dict] = None,
     ui_api_key: str = "",
-    model_name: str = "gemini-3.8-flash",
+    model_name: str = AVAILABLE_MODELS[0],
     force_offline: bool = False,
     total_timeout_sec: float = 45.0,
     per_call_timeout_sec: float = 20.0,
