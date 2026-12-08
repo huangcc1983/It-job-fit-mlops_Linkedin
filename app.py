@@ -2261,8 +2261,77 @@ with tab1:
             unique_id=cur_idx + 1,
         )
 
+def _pick_valid_options(candidates: list[str], valid_pool: list[str], strip_prefix: bool = False) -> list[str]:
+    """依系統實際清單安全篩選範例項目，避免選項名稱略有差異時報錯。"""
+    lookup = {}
+    for opt in valid_pool:
+        key_str = _strip_cert_std_prefix(opt).lower() if strip_prefix else str(opt).lower()
+        lookup[key_str] = opt
+    picked = []
+    for c in candidates:
+        k = _strip_cert_std_prefix(c).lower() if strip_prefix else str(c).lower()
+        if k in lookup and lookup[k] not in picked:
+            picked.append(lookup[k])
+    return picked
+
+
+def _apply_demo_preset(cert_cands: list[str], std_cands: list[str], skill_cands: list[str]) -> None:
+    st.session_state["ms_certs"] = _pick_valid_options(cert_cands, cert_only_options, strip_prefix=True)
+    st.session_state["ms_stds"] = _pick_valid_options(std_cands, std_only_options, strip_prefix=True)
+    st.session_state["ms_skills"] = _pick_valid_options(skill_cands, skills_options, strip_prefix=False)
+
+
 with tab2:
+    st.session_state.setdefault("ms_certs", [])
+    st.session_state.setdefault("ms_stds", [])
+    st.session_state.setdefault("ms_skills", [])
+
     st.markdown('<div class="section-title">1. 條件勾選區（證照／框架 → 技能）</div>', unsafe_allow_html=True)
+
+    # 一鍵帶入範例情境（Demo 防呆專用）
+    st.caption("⚡ 快速體驗：點擊下方範例一鍵帶入條件，再按「開始預測」即可檢視結果。")
+    p_c1, p_c2, p_c3, p_c4 = st.columns(4)
+    with p_c1:
+        st.button(
+            "🎯 IT PM 轉職組",
+            width="stretch",
+            on_click=_apply_demo_preset,
+            args=(
+                ["PMP"],
+                ["ISO_27001", "ITIL"],
+                ["project management", "agile", "stakeholder management", "python", "sql"],
+            ),
+        )
+    with p_c2:
+        st.button(
+            "☁️ 雲端 / DevOps 混合組",
+            width="stretch",
+            on_click=_apply_demo_preset,
+            args=(
+                ["AWS", "CKA"],
+                [],
+                ["aws", "kubernetes", "docker", "terraform", "python", "ci/cd", "linux"],
+            ),
+        )
+    with p_c3:
+        st.button(
+            "📊 資料科學 / AI 組",
+            width="stretch",
+            on_click=_apply_demo_preset,
+            args=(
+                [],
+                [],
+                ["python", "sql", "machine learning", "data analysis", "pandas", "tableau"],
+            ),
+        )
+    with p_c4:
+        st.button(
+            "🧹 清空重選",
+            width="stretch",
+            on_click=_apply_demo_preset,
+            args=([], [], []),
+        )
+
     c_step_a, c_step_b = st.columns(2, gap="large")
 
     with c_step_a:
@@ -2278,7 +2347,7 @@ with tab2:
                 "請選擇專業證照",
                 options=cert_only_options,
                 format_func=_strip_cert_std_prefix,
-                default=[],
+                key="ms_certs",
                 placeholder="搜尋或點選專業證照，例如 PMP、CISSP...",
                 label_visibility="collapsed",
             )
@@ -2292,7 +2361,7 @@ with tab2:
                 "請選擇管理標準與框架",
                 options=std_only_options,
                 format_func=_strip_cert_std_prefix,
-                default=[],
+                key="ms_stds",
                 placeholder="搜尋或點選標準與框架，例如 ISO_27001、ITIL...",
                 label_visibility="collapsed",
             )
@@ -2309,7 +2378,7 @@ with tab2:
             selected_skills = st.multiselect(
                 "請選擇技能",
                 options=skills_options,
-                default=[],
+                key="ms_skills",
                 placeholder="搜尋或點選技能關鍵字，例如 python、project management、sql...",
                 label_visibility="collapsed",
             )
@@ -2355,6 +2424,16 @@ with tab2:
         rankings = result["rankings"]
         best_fam = result["top_job_family"]
         best_prob = rankings[0]["probability"] * 100
+        if len(rankings) >= 2:
+            _p1_chk = float(rankings[0]["probability"])
+            _p2_chk = float(rankings[1]["probability"])
+            if (_p1_chk - _p2_chk) < 0.10:
+                _f1_chk = rankings[0]["job_family"]
+                _f2_chk = rankings[1]["job_family"]
+                st.info(
+                    f"🔀 **跨領域／混合型職務提示**：您的條件組合在「**{_f1_chk}**（{_p1_chk*100:.1f}%）」與「**{_f2_chk}**（{_p2_chk*100:.1f}%）」的適配機率差距小於 10%。"
+                    "這反映您具備跨界整合潛力（例如 DevOps / Platform Engineer 常同時橫跨雲端基礎架構與軟體工程），建議同步對照前兩大職務家族的高權重職能。"
+                )
 
         st.divider()
 
@@ -2763,6 +2842,10 @@ with tab4:
 
     # --- 三、Ridge 迴歸：證照與技能「控制後年薪溢價」分析（僅正向 Top 10） ---
     st.markdown('<div class="section-title">三、 Ridge 迴歸：證照與技能「控制後年薪溢價」分析（正向 Top 10）</div>', unsafe_allow_html=True)
+    st.warning(
+        "⚠️ **統計判讀免責聲明（相關非因果）**：本區 RidgeCV 模型（$R^2 \\approx 0.50$，**5-Fold CV MAE 約 $24,000 USD**）所估計之「年薪溢價」僅反映美國 2024 年招募市場之**統計相關性，並非因果關係**。"
+        "實務上同職務家族內出現「有證照者中位數反而較低」等現象，常受**職級（Seniority）與地區結構混淆**影響，請搭配 MAE 誤差範圍謹慎解讀，切勿直接外推至台灣薪資市場。"
+    )
     df_ridge, ridge_metrics = load_ridge_salary_artifacts()
     if not df_ridge.empty and ridge_metrics:
         rm1, rm2, rm3, rm4 = st.columns(4)
