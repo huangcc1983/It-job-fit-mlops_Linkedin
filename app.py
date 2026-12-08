@@ -561,6 +561,62 @@ st.markdown(
         white-space: normal;
         min-width: 240px;
     }
+    .dual-sync-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-variant-numeric: tabular-nums;
+    }
+    .dual-sync-table thead tr {
+        height: 3.15rem;
+    }
+    .dual-sync-table tbody tr {
+        height: 3.45rem;
+    }
+    .dual-sync-table thead th {
+        background: rgba(148, 163, 184, 0.14);
+        vertical-align: middle;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.92rem;
+        font-weight: 700;
+        line-height: 1.25;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+        word-break: keep-all;
+    }
+    .dual-sync-table thead th .th-en {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 500;
+        opacity: 0.85;
+        margin-top: 0.1rem;
+    }
+    .dual-sync-table tbody td {
+        padding: 0.5rem 0.9rem;
+        font-size: 0.96rem;
+        line-height: 1.35;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        vertical-align: middle;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dual-sync-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .dual-sync-table tbody tr:hover {
+        background: rgba(148, 163, 184, 0.06);
+    }
+    .dual-col-center {
+        text-align: center !important;
+    }
+    .dual-col-left {
+        text-align: left !important;
+        padding-left: 1.0rem !important;
+    }
+    .dual-col-right {
+        text-align: right !important;
+        padding-right: 1.0rem !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -1183,70 +1239,6 @@ def _render_dual_dimension_section(
     is_cert: bool = False,
 ) -> None:
     """左欄：基本進場門檻（0%~100% 普及率）；右欄：差異化招牌亮點（LinearSVC 權重），左右列高與縮排完全同步。"""
-    st.markdown(
-        """
-        <style>
-        .dual-sync-table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-            font-variant-numeric: tabular-nums;
-        }
-        .dual-sync-table thead tr {
-            height: 3.15rem;
-        }
-        .dual-sync-table tbody tr {
-            height: 3.45rem;
-        }
-        .dual-sync-table thead th {
-            background: rgba(148, 163, 184, 0.14);
-            vertical-align: middle;
-            padding: 0.55rem 0.9rem;
-            font-size: 0.92rem;
-            font-weight: 700;
-            line-height: 1.25;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.28);
-            word-break: keep-all;
-        }
-        .dual-sync-table thead th .th-en {
-            display: block;
-            font-size: 0.78rem;
-            font-weight: 500;
-            opacity: 0.85;
-            margin-top: 0.1rem;
-        }
-        .dual-sync-table tbody td {
-            padding: 0.5rem 0.9rem;
-            font-size: 0.96rem;
-            line-height: 1.35;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-            vertical-align: middle;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .dual-sync-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-        .dual-sync-table tbody tr:hover {
-            background: rgba(148, 163, 184, 0.06);
-        }
-        .dual-col-center {
-            text-align: center !important;
-        }
-        .dual-col-left {
-            text-align: left !important;
-            padding-left: 1.0rem !important;
-        }
-        .dual-col-right {
-            text-align: right !important;
-            padding-right: 1.0rem !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
     col_prev, col_wt = st.columns(2, gap="large")
 
     with col_prev:
@@ -1408,11 +1400,16 @@ def load_family_prevalence() -> pd.DataFrame:
 
 
 @st.cache_data
-def load_us_salary_raw_for_boxplot(enriched_path: str, split_path: str) -> pd.DataFrame:
+def _load_us_salary_subset(enriched_path: str, split_path: str) -> pd.DataFrame:
     if not os.path.exists(enriched_path):
         return pd.DataFrame()
     df = pd.read_csv(enriched_path, low_memory=False)
-    if os.path.exists(split_path) and "job_link" in df.columns:
+    if (
+        split_path
+        and os.path.abspath(split_path) != os.path.abspath(enriched_path)
+        and os.path.exists(split_path)
+        and "job_link" in df.columns
+    ):
         split_df = pd.read_csv(split_path, low_memory=False)
         if "job_link" in split_df.columns:
             df = df.merge(split_df[["job_link"]].drop_duplicates(), on="job_link", how="inner")
@@ -1424,6 +1421,14 @@ def load_us_salary_raw_for_boxplot(enriched_path: str, split_path: str) -> pd.Da
         sub_us = sub[sub["search_country"] == "United States"]
         if len(sub_us) > 0:
             sub = sub_us.copy()
+    return sub
+
+
+@st.cache_data
+def load_us_salary_raw_for_boxplot(enriched_path: str, split_path: str) -> pd.DataFrame:
+    sub = _load_us_salary_subset(enriched_path, split_path)
+    if sub.empty:
+        return pd.DataFrame()
     has_cert = (
         pd.to_numeric(sub["has_any_cert_or_std"], errors="coerce").fillna(0) > 0
         if "has_any_cert_or_std" in sub.columns
@@ -1434,6 +1439,20 @@ def load_us_salary_raw_for_boxplot(enriched_path: str, split_path: str) -> pd.Da
         "salary_usd_est": sub["salary_usd_est"].astype(float),
         "cert_group": has_cert.map({True: "含證照/框架", False: "不含證照/框架"}),
     })
+
+def _relabel_story_headings(body_md: str, mapping: list[tuple[str, str]]) -> str:
+    """依序將指定的 '### 原編號' 轉為中文序號；若腳本編號微調未命中則安全保留原文。"""
+    out = body_md
+    for src_prefix, dst_prefix in mapping:
+        out, _ = re.subn(
+            rf"^###\s*{re.escape(src_prefix)}[\.、]\s*",
+            f"### {dst_prefix}",
+            out,
+            count=1,
+            flags=re.MULTILINE,
+        )
+    return out
+
 
 def _split_chapter3_before_after_table2(body: str) -> tuple[str, str]:
     """將第 3 章拆分為『表 2 以前』與『表 2 之後』，使 14 欄範例排在參、表 2 排在肆。"""
@@ -1545,25 +1564,9 @@ def build_comprehensive_salary_insights(
     clean_certs_stds: tuple[str, ...],
     clean_skills: tuple[str, ...],
 ) -> tuple[pd.DataFrame, dict[str, dict], dict[str, dict]]:
-    if not os.path.exists(enriched_path):
+    sub = _load_us_salary_subset(enriched_path, split_path)
+    if sub.empty:
         return pd.DataFrame(), {}, {}
-
-    df = pd.read_csv(enriched_path, low_memory=False)
-    if os.path.exists(split_path) and "job_link" in df.columns:
-        split_df = pd.read_csv(split_path, low_memory=False)
-        if "job_link" in split_df.columns:
-            df = df.merge(split_df[["job_link"]].drop_duplicates(), on="job_link", how="inner")
-
-    if "salary_usd_est" not in df.columns or "job_family" not in df.columns:
-        return pd.DataFrame(), {}, {}
-
-    df["salary_usd_est"] = pd.to_numeric(df["salary_usd_est"], errors="coerce")
-    sub = df[df["salary_usd_est"].notna() & (df["salary_usd_est"] > 0)].copy()
-
-    if "search_country" in sub.columns:
-        sub_us = sub[sub["search_country"] == "United States"]
-        if len(sub_us) > 0:
-            sub = sub_us
 
     cert_flag = (
         pd.to_numeric(sub["has_any_cert_or_std"], errors="coerce").fillna(0) > 0
@@ -1881,9 +1884,9 @@ with tab1:
                 _render_sample_14cols_table(sample_bundle["rows"])
 
                 if from_t2:
-                    from_t2_relabelled = re.sub(r"^###\s*3\.\s*", "### 肆、", from_t2, count=1, flags=re.MULTILINE)
-                    from_t2_relabelled = re.sub(r"^###\s*4\.\s*", "### 伍、", from_t2_relabelled, count=1, flags=re.MULTILINE)
-                    from_t2_relabelled = re.sub(r"^###\s*5\.\s*", "### 陸、", from_t2_relabelled, count=1, flags=re.MULTILINE)
+                    from_t2_relabelled = _relabel_story_headings(
+                        from_t2, [("3", "肆、"), ("4", "伍、"), ("5", "陸、")]
+                    )
                     _render_story_body_with_cards(from_t2_relabelled)
             elif cur_idx == 1:
                 st.markdown(
@@ -1898,19 +1901,8 @@ with tab1:
                     else:
                         st.info("尚未偵測到 `kaggle_dataset_source.png`（或 `.jpg`），請確認圖片已放置於與 `app.py` 相同的資料夾。")
 
-                _ch2_shifted = re.sub(
-                    r"^###\s*1[\.、]\s*",
-                    "### 貳、",
-                    current_step["body"],
-                    count=1,
-                    flags=re.MULTILINE,
-                )
-                _ch2_shifted = re.sub(
-                    r"^###\s*2[\.、]\s*",
-                    "### 參、",
-                    _ch2_shifted,
-                    count=1,
-                    flags=re.MULTILINE,
+                _ch2_shifted = _relabel_story_headings(
+                    current_step["body"], [("1", "貳、"), ("2", "參、")]
                 )
                 _render_story_body_with_cards(_ch2_shifted)
             elif cur_idx == 3:
@@ -1921,9 +1913,9 @@ with tab1:
                 st.caption("呈現五階段資料收斂軌跡、剔除數量、佔全母體比例與背後的方法論依據。")
                 _render_visual_convergence_funnel()
 
-                ch4_sec2_match = re.search(r"(^###\s*2\..*)", current_step["body"], flags=re.MULTILINE | re.DOTALL)
+                ch4_sec2_match = re.search(r"(^###\s*2[\.、].*)", current_step["body"], flags=re.MULTILINE | re.DOTALL)
                 if ch4_sec2_match:
-                    ch4_rest = re.sub(r"^###\s*2\.\s*", "### 貳、", ch4_sec2_match.group(1), count=1)
+                    ch4_rest = _relabel_story_headings(ch4_sec2_match.group(1), [("2", "貳、")])
                     _render_story_body_with_cards(ch4_rest)
                 else:
                     _render_story_body_with_cards(current_step["body"])
@@ -1991,9 +1983,17 @@ with tab1:
 """,
                     unsafe_allow_html=True,
                 )
-                st.graphviz_chart(ch5_graphviz, use_container_width=True)
+                st.graphviz_chart(ch5_graphviz, width="stretch")
                 st.caption("圖說：80/20 分層切分後，所有詞彙篩選（min_df=100）、零變異剔除與 IDF 權重擬合皆嚴格限制於訓練集內執行，封存測試集僅於最終驗收階段單次套用字典推論。")
             
+                with st.expander("學理對照：離散資料如何進入連續空間？正規化 vs. 標準化差在哪？", expanded=False):
+                        st.markdown(
+                            "- **原始資料型態（離散／類別）：** 44 項證照／管理框架（有或無）與 1,551 項實務技能（文字標籤）在原始狀態皆屬**離散資料**。\n"
+                            "- **為何進入「連續實數空間」：** 軌道 A 經二元數值編碼（`0/1`），軌道 B 經 **TF-IDF 向量化** 轉為介於 `0`～`1` 的連續實數權重；雙軌融合後形成高維稀疏實數矩陣 $X_{\\text{train}} \\in \\mathbb{R}^{58,160 \\times 1,595}$（由 72,700 筆建模母體切出 80% 訓練集），因此可適用線性方程式與 `LinearSVC` 分類架構。\n"
+                            "- **正規化（Normalization，已採用）：** TF-IDF 預設啟用 **L2 正規化**，將每筆職缺的技能向量長度統一縮放為 `1`，避免字數較長的職缺權重蓋過精簡職缺。\n"
+                            "- **標準化（Standardization / Z-score，刻意不採用）：** 若對 1,595 維稀疏矩陣強制減去平均數，會把大量代表「未具備該技能」的 `0` 變成非零小數，不僅破壞特徵語意，也會導致記憶體與運算成本暴增。"
+                        )
+                
             # 第 6 章（Step 5、6 / 10 資料探勘）：統一色塊標題與圖說
             if cur_idx == 5:
                 st.markdown(
@@ -2008,6 +2008,13 @@ with tab1:
                     elif os.path.exists(ML_MAP_RAW_FILE):
                         st.image(ML_MAP_RAW_FILE, width="stretch")
                         st.caption("圖說：機器學習演算法分類心智圖（原始架構圖）。")
+
+                with st.expander("學理對照：演算法選型邏輯與「梯度下降（SGD）」在本系統的位置", expanded=False):
+                        st.markdown(
+                            "- **為何選 `LinearSVC` 而非決策樹／隨機森林：** 決策樹與隨機森林擅長中低維度表格切分；面對 **1,595 維高維稀疏實數空間**，線性支援向量機（SVM → SVC）尋找最大邊界超平面的泛化表現與速度更穩定，且能直接拆解單一技能權重。\n"
+                            "- **加上 `Calibrated` 的目的：** 原始 `LinearSVC` 僅輸出與超平面的距離分數；經機率校準後，可兼具 SVM 的高維邊界優勢與類似邏輯迴歸的 `0%～100%` 適配度判讀。\n"
+                            "- **梯度下降（Gradient Descent）用在哪裡：** 本系統在 Step 4／Step 5 基準測試中納入 **`SGDClassifier`（隨機梯度下降 + LogLoss 邏輯迴歸）** 作為百萬級資料擴充對照組（全特徵 Macro F1 達 `0.7513`），最終由綜合表現最佳的 `LinearSVC + Calibrated` 勝出。"
+                        )
 
             if cur_idx == 6:
                 st.markdown(
@@ -2089,7 +2096,7 @@ with tab1:
                         xaxis=dict(title="模型預測家族 (Predicted)", tickangle=-20),
                         yaxis=dict(title="真實職務家族 (Actual)", autorange="reversed"),
                     )
-                    st.plotly_chart(fig_cm, use_container_width=True)
+                    st.plotly_chart(fig_cm, width="stretch")
                     st.caption("判讀亮點：主對角線呈深亮色代表 6 大職務家族皆具穩定辨識度（軟體工程召回率達 86.6%）；最大跨類混淆為「雲端與基礎架構 → 軟體工程（468 筆）」，反映實務上 DevOps／SRE 與開發技能高度交集。")
                 else:
                     st.info("尚未找到 `step7_confusion_matrix.csv`，請先執行 `run_step7_confusion_matrix.py`。")
@@ -2180,7 +2187,7 @@ with tab1:
                     xaxis=dict(title="信心門檻設定 (P_max Threshold)"),
                     legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
                 )
-                st.plotly_chart(fig_th, use_container_width=True)
+                st.plotly_chart(fig_th, width="stretch")
                 st.caption("決策說明：實測驗證門檻上調可提高精準度但會拒答 5.59%～10.39% 模糊樣本；為避免求職者盤點少數技能時碰壁，正式系統底層保留 100% 覆蓋輸出 6 類機率分布，並由 AI 建議引導能力補強。")
 
         # 下方導覽：第 1 章不顯示「上一步」、第 8 章不顯示「下一步」
@@ -2209,7 +2216,6 @@ with tab1:
             key_suffix=f"tab1_ch{cur_idx}",
             unique_id=cur_idx + 1,
         )
-
 
 with tab2:
     st.markdown('<div class="section-title">1. 條件勾選區（證照／框架 → 技能）</div>', unsafe_allow_html=True)
@@ -2439,7 +2445,11 @@ with tab2:
             raw_lbl_check = str(advice_res.get("mode_label", ""))
             is_cloud_success = "gemini" in raw_lbl_check.lower() or "雲端" in raw_lbl_check
             if is_cloud_success or force_offline_mode:
-                st.session_state["advice_cache"][cache_key] = advice_res
+                cache_dict = st.session_state["advice_cache"]
+                if cache_key not in cache_dict and len(cache_dict) >= 30:
+                    oldest_key = next(iter(cache_dict))
+                    del cache_dict[oldest_key]
+                cache_dict[cache_key] = advice_res
 
         raw_mode_label = str(advice_res.get("mode_label", ""))
         is_cloud = "gemini" in raw_mode_label.lower() or "雲端" in raw_mode_label
@@ -2544,6 +2554,15 @@ with tab3:
         _render_whiteboard_equation_card(sub_w, chosen_fam)
 
     st.write("")
+    with st.expander("學理對照：如何將畫面權重對回監督式學習線性方程式？", expanded=False):
+        st.markdown(
+            "本頁籤呈現的線性模型決策依據，直接對應監督式學習的核心線性方程式：\n\n"
+            "$$f(x) = w_1 x_1 + w_2 x_2 + \\dots + w_{1595} x_{1595} + b$$\n\n"
+            "- **$x_i$（輸入特徵）：** 職缺或求職者的 44 項證照狀態與 1,551 項 TF-IDF 技能權重。\n"
+            "- **$w_i$（特徵權重）：** 上方圖表中每一項證照或技能對應的數值——正向權重代表推升該職務家族適配度，負向權重代表抑制該類別傾向。\n"
+            "- **$b$（截距／偏置項）：** 各職務家族超平面的基準門檻，最後再經機率校準輸出 6 大家族的適配機率。"
+        )
+    st.write("")
     _render_glossary_expander(
         [
             ("真實職缺普及率（Prevalence / 基本進場門檻）", "在該職務家族全體建模職缺中，明確要求該技能或證照的職缺佔比（%）；數值越高代表越屬於跨職缺共通的必備基本功。"),
@@ -2554,7 +2573,6 @@ with tab3:
         key_suffix="tab3_glossary",
         unique_id=21,
     )
-
 with tab4:
     st.markdown(
         """
@@ -2693,7 +2711,7 @@ with tab4:
             yaxis=dict(tickprefix="$", tickformat=",.0f", gridcolor="rgba(148,163,184,0.18)"),
             xaxis=dict(title=""),
         )
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_box, width="stretch")
     else:
         st.info("尚未載入美國有效年薪原始子集，暫無法繪製盒鬚圖。")
 
@@ -2759,7 +2777,16 @@ with tab4:
                 ),
                 yaxis=dict(title=""),
             )
-            st.plotly_chart(fig_ridge, use_container_width=True)
+            st.plotly_chart(fig_ridge, width="stretch")
+            with st.expander("學理對照：年薪預測路線、正則化 vs. 正規化，以及底層求解法", expanded=False):
+                st.markdown(
+                    "- **為何走「迴歸預測」路線：** 美國有效年薪（$n = 7,635$）屬於標準**連續數值（Continuous Data）**，因此由監督式學習的「數量分析 → 連續 Data → 預測」路線切入。\n"
+                    "- **畫面指標對應公式 $Y = w_1 x_1 + \\dots + w_n x_n + b$：** 上方的「基準截距年薪」即為公式中的截距 **$b$**；各張正向溢價長條即控制 6 大職務家族後的邊際權重 **$w_i$**（每具備該項證照或技能平均帶來的美元增幅）。\n"
+                    "- **「正則化（Regularization）」≠「正規化（Normalization）」：**\n"
+                    "  - **正規化（特徵縮放）：** 用於前處理（如 TF-IDF 的 L2 縮放），統一特徵向量尺度。\n"
+                    "  - **正則化（模型懲罰）：** Ridge 迴歸在損失函數加入 **L2 正則化項** $\\alpha \\sum w_i^2$，透過上方顯示的最佳懲罰係數 $\\alpha$ 抑制上千項技能共線造成的係數震盪。\n"
+                    "- **與「正規方程式／梯度下降」的關係：** 這兩者屬於求解線性迴歸權重 $w$ 的底層數學方法；本系統採用的 `RidgeCV` 會依輸入矩陣型態自動選擇最佳求解器（高維稀疏矩陣採共軛梯度等迭代法，稠密矩陣採矩陣分解閉式解）。"
+                )
         else:
             st.info("此類別目前無正向溢價特徵。")
     else:
