@@ -38,6 +38,20 @@ st.set_page_config(
 )
 
 st.markdown(
+"""
+<style>
+[data-testid="stMainBlockContainer"],
+.block-container {
+    max-width: 1600px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+st.markdown(
     """
     <style>
     html, body, [class*="css"] {
@@ -532,14 +546,14 @@ st.markdown(
     input[type="password"]::-ms-clear {
         display: none !important;
     }
-    div[data-testid="stMarkdownContainer"] table {
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) {
         display: block;
         width: 100%;
         overflow-x: auto;
         border-collapse: collapse;
     }
-    div[data-testid="stMarkdownContainer"] th,
-    div[data-testid="stMarkdownContainer"] td {
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) th,
+    div[data-testid="stMarkdownContainer"] table:not(.custom-data-table):not(.sample-14col-table):not(.dual-sync-table) td {
         white-space: nowrap;
         padding: 8px 12px;
     }
@@ -891,18 +905,19 @@ def _render_whiteboard_equation_card(sub_w: pd.DataFrame, fam_name: str) -> None
 
 def _render_6group_salary_table(df_sub: pd.DataFrame) -> None:
     headers = [
-        ("職務家族", "(job_family)", "23%"),
-        ("分層群組", "(group)", "17%"),
-        ("樣本數", "(count)", "9%"),
-        ("最低年薪", "(min_usd)", "10%"),
-        ("第一分位數年薪", "(Q1_usd)", "10.5%"),
-        ("中位數年薪", "(median_usd)", "10%"),
-        ("第三分位數年薪", "(Q3_usd)", "10.5%"),
-        ("最高年薪", "(max_usd)", "10%"),
+        ("職務家族", "(job_family)", "22%"),
+        ("分層群組", "(group)", "15%"),
+        ("樣本數", "(count)", "8%"),
+        ("最低年薪", "(min_usd)", "11%"),
+        ("第一分位數年薪", "(Q1_usd)", "11%"),
+        ("中位數年薪", "(median_usd)", "11%"),
+        ("第三分位數年薪", "(Q3_usd)", "11%"),
+        ("最高年薪", "(max_usd)", "11%"),
     ]
     colgroup_html = "".join(f'<col style="width:{w};">' for _, _, w in headers)
     thead_html = "".join(
-        f'<th>{zh}<span class="th-en">{en}</span></th>' for zh, en, _ in headers
+        f'<th style="width:{w};">{zh}<span class="th-en">{en}</span></th>'
+        for zh, en, w in headers
     )
 
     body_rows = []
@@ -930,7 +945,7 @@ def _render_6group_salary_table(df_sub: pd.DataFrame) -> None:
 
     table_html = (
         f'<div class="custom-table-wrap">'
-        f'<table class="custom-data-table">'
+        f'<table class="custom-data-table" style="table-layout:fixed; width:100%;">'
         f"<colgroup>{colgroup_html}</colgroup>"
         f"<thead><tr>{thead_html}</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody>"
@@ -1049,16 +1064,17 @@ def _render_top10_ranking_section(
     headers = [
         ("名次", "(rank)", "7%"),
         (domain_label, "(item)", "25%"),
-        ("樣本數", "(count)", "10%"),
-        ("最低年薪", "(min_usd)", "11.5%"),
+        ("樣本數", "(count)", "8%"),
+        ("最低年薪", "(min_usd)", "12%"),
         ("第一分位數年薪", "(Q1_usd)", "12%"),
-        ("中位數年薪", "(median_usd)", "11.5%"),
+        ("中位數年薪", "(median_usd)", "12%"),
         ("第三分位數年薪", "(Q3_usd)", "12%"),
-        ("最高年薪", "(max_usd)", "11%"),
+        ("最高年薪", "(max_usd)", "12%"),
     ]
     colgroup_html = "".join(f'<col style="width:{w};">' for _, _, w in headers)
     thead_html = "".join(
-        f'<th>{zh}<span class="th-en">{en}</span></th>' for zh, en, _ in headers
+        f'<th style="width:{w};">{zh}<span class="th-en">{en}</span></th>'
+        for zh, en, w in headers
     )
 
     body_rows = []
@@ -1081,7 +1097,7 @@ def _render_top10_ranking_section(
 
     table_html = (
         f'<div class="custom-table-wrap">'
-        f'<table class="custom-data-table">'
+        f'<table class="custom-data-table" style="table-layout:fixed; width:100%;">'
         f"<colgroup>{colgroup_html}</colgroup>"
         f"<thead><tr>{thead_html}</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody>"
@@ -1961,6 +1977,20 @@ with tab1:
                     test   -> eval [label=" 單次盲測評估", style=dashed, color="#f87171"];
                 }
                 """
+                st.markdown(
+"""
+<style>
+[data-testid="stGraphVizChart"] svg {
+    width: 100% !important;
+    max-width: 960px !important;
+    height: auto !important;
+    display: block !important;
+    margin: 0 auto !important;
+}
+</style>
+""",
+                    unsafe_allow_html=True,
+                )
                 st.graphviz_chart(ch5_graphviz, use_container_width=True)
                 st.caption("圖說：80/20 分層切分後，所有詞彙篩選（min_df=100）、零變異剔除與 IDF 權重擬合皆嚴格限制於訓練集內執行，封存測試集僅於最終驗收階段單次套用字典推論。")
             
