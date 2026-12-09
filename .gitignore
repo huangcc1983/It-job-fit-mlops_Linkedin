@@ -10,7 +10,6 @@ _backup_archive/
 *.bak_*
 .DS_Store
 Thumbs.db
-依 Scikit-Learn 演算法地圖
 linkedin_job_postings.csv
 job_skills.csv
 job_summary.csv
@@ -23,3 +22,5 @@ step3_enriched_it_jobs.csv
 step4_split_map.csv
 
 .agents/
+*.log
+.pytest_cache/
