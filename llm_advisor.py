@@ -86,14 +86,6 @@ def _clean_feat_label(raw_name: str) -> str:
     return s
 
 
-def _clean_feat_label(raw_name: str) -> str:
-    s = str(raw_name or "").strip()
-    for prefix in ("skill:", "cert_", "std_"):
-        if s.startswith(prefix):
-            return s[len(prefix):]
-    return s
-
-
 def _format_prompt(
     selected_certs_stds: List[str],
     selected_skills: List[str],
